@@ -1,4 +1,5 @@
 import type {
+  AiParsedTransaction,
   Transaction,
   TransactionPayload,
   TransactionsResponse,
@@ -160,3 +161,11 @@ export function deleteTransaction(id: string): Promise<{ message: string }> {
     method: 'DELETE',
   });
 }
+
+export function parseTransactionWithAi(text: string): Promise<AiParsedTransaction> {
+  return request<AiParsedTransaction>('/ai/parse-transaction', {
+    method: 'POST',
+    body: JSON.stringify({ text }),
+  });
+}
+

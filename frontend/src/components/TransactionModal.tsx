@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
+import { parseTransactionWithAi } from '../api/client';
 import type { Transaction, TransactionPayload, TransactionType } from '../types';
 
 const CATEGORIES: Record<TransactionType, string[]> = {
@@ -38,9 +39,16 @@ export function TransactionModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Human-in-the-loop AI draft state
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiDraftNotice, setAiDraftNotice] = useState<string | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
+    setAiPrompt('');
+    setAiDraftNotice(null);
 
     if (editingTransaction) {
       setType(editingTransaction.type);
@@ -65,6 +73,43 @@ export function TransactionModal({
     setType(nextType);
     if (!CATEGORIES[nextType].includes(category)) {
       setCategory(CATEGORIES[nextType][0]);
+    }
+  };
+
+  const handleAiGenerate = async () => {
+    if (aiPrompt.trim().length < 3) {
+      setError('Masukkan minimal 3 karakter untuk dianalisis AI.');
+      return;
+    }
+
+    setError(null);
+    setAiDraftNotice(null);
+    setAiLoading(true);
+
+    try {
+      const draft = await parseTransactionWithAi(aiPrompt.trim());
+      setType(draft.type);
+      setTitle(draft.title);
+      setAmount(draft.amount > 0 ? String(draft.amount) : '');
+      setCategory(
+        CATEGORIES[draft.type].includes(draft.category)
+          ? draft.category
+          : 'Lainnya',
+      );
+      setDate(draft.date);
+      setNotes(draft.notes);
+
+      setAiDraftNotice(
+        draft.isFallback
+          ? 'Draf AI menggunakan nilai fallback pada beberapa field. Silakan periksa & lengkapi sebelum menyimpan.'
+          : 'Draf berhasil diisi oleh AI. Periksa kembali lalu klik Simpan Transaksi untuk menyimpan ke database.',
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Gagal memproses teks dengan layanan AI.',
+      );
+    } finally {
+      setAiLoading(false);
     }
   };
 
@@ -108,6 +153,37 @@ export function TransactionModal({
             <X size={18} />
           </button>
         </div>
+
+        {!editingTransaction && (
+          <div className="ai-assistant-box">
+            <div className="ai-assistant-header">
+              <Sparkles size={15} />
+              <span>Isi Draf Otomatis dengan AI</span>
+            </div>
+            <div className="ai-input-row">
+              <input
+                type="text"
+                placeholder="Contoh: Beli kopi kenangan 28000 hari ini"
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                maxLength={300}
+              />
+              <button
+                type="button"
+                className="btn-ai"
+                onClick={handleAiGenerate}
+                disabled={aiLoading}
+              >
+                {aiLoading ? 'Memproses...' : 'Buat Draf'}
+              </button>
+            </div>
+            {aiDraftNotice && (
+              <div className="alert-info" role="status">
+                {aiDraftNotice}
+              </div>
+            )}
+          </div>
+        )}
 
         {error && (
           <div className="alert-error" role="alert">

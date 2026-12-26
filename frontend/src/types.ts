@@ -38,3 +38,14 @@ export interface TransactionPayload {
   date: string;
   notes?: string;
 }
+
+export interface AiParsedTransaction {
+  title: string;
+  amount: number;
+  type: TransactionType;
+  category: string;
+  date: string;
+  notes: string;
+  isFallback: boolean;
+}
+

@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AiModule } from './ai/ai.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { Transaction } from './transactions/transaction.entity.js';
 import { TransactionsModule } from './transactions/transactions.module.js';
@@ -37,6 +38,7 @@ import { UsersModule } from './users/users.module.js';
     UsersModule,
     AuthModule,
     TransactionsModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [
